@@ -119,3 +119,9 @@ export const ENGINEERING_EXTRA_TEMPLATES = [
     promptEn: "Using the reference electrical view, keep enclosures, breakers, trays, and labels accurate while adjusting [TARGET_ADJUSTMENT] to [EXPECTED_STATE] without fabricating parts or changing states."
   }
 ];
+
+export const ALL_TEMPLATES = [
+  ...(typeof PROMPT_TEMPLATES !== "undefined" ? PROMPT_TEMPLATES : []),
+  ...(typeof TEMPLATES !== "undefined" ? TEMPLATES : []),
+  ...(typeof ENGINEERING_EXTRA_TEMPLATES !== "undefined" ? ENGINEERING_EXTRA_TEMPLATES : [])
+];
