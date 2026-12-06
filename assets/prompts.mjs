@@ -97,3 +97,25 @@ export const PROMPT_TEMPLATES = [
     ]
   }
 ];
+export const ENGINEERING_EXTRA_TEMPLATES = [
+  {
+    id: "win-crown-facade",
+    titleZh: "WIN_CROWN 厂房立面视觉方案",
+    titleEn: "WIN_CROWN Workshop Facade Visual Option",
+    category: "工程可视化",
+    keepRulesZh: ["锁定 39ft×178ft 轮廓与 16 根主柱排布", "保留门窗洞口与屋面坡度", "标注 FOR DISCUSSION ONLY"],
+    keepRulesEn: ["Lock 39ft x 178ft envelope and 16-column grid", "Preserve openings and roof slope", "Mark FOR DISCUSSION ONLY"],
+    promptZh: "基于参考底图与现场实测边界，保持单层钢结构生产厂房几何结构及地面标高完全不变；仅调整外墙围护与钢柱配色为【目标材质与配色】，采用【光影条件】呈现；严禁擅自改动柱网、开间与结构节点（FOR DISCUSSION ONLY）。",
+    promptEn: "Keep the single-story steel-structure workshop geometry, 16-column rhythm, openings, and datum locked to the reference. Update only cladding and column finishes to [TARGET_FINISH] under [LIGHTING] without altering bays or structure (FOR DISCUSSION ONLY)."
+  },
+  {
+    id: "boss-electrical",
+    titleZh: "BOSS 电气工程现场与方案可视化",
+    titleEn: "BOSS Electrical Engineering Site & Layout Visual",
+    category: "AI 自动化",
+    keepRulesZh: ["保留柜体结构、仪表与线缆走向", "保持警示标识与铭牌清晰可辨", "不改动电气安全间距与真实状态"],
+    keepRulesEn: ["Preserve enclosure, meters, and cable routing", "Keep warning labels and tags legible", "Do not alter clearances or device states"],
+    promptZh: "以参考电气现场或方案图为基准，保持柜体、开关仪表、桥架与标识位置准确；仅调整【目标优化项】至【预期画面状态】，严禁虚构器件或篡改指示状态。",
+    promptEn: "Using the reference electrical view, keep enclosures, breakers, trays, and labels accurate while adjusting [TARGET_ADJUSTMENT] to [EXPECTED_STATE] without fabricating parts or changing states."
+  }
+];
