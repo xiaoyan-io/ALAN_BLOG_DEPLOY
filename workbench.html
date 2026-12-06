@@ -136,9 +136,12 @@
           <button type="button" id="btnEn">English Template</button>
         </div>
         <button type="button" id="btnCopy" class="primary">复制当前提示词</button>
+      <button type="button" id="btnGenerateAI" class="primary" style="margin-left: 8px;">AI 生成</button>
       </div>
       <textarea id="promptOutput" aria-label="生成的提示词"></textarea>
       <div id="copyStatus" class="status"></div>
+      <!-- AI 生成结果预览区（独立于提示词输出，不覆写 promptOutput） -->
+      <div id="genResult" class="status" style="margin-top: 10px; display: none; max-height: 300px; overflow-y: auto; border-top: 1px solid var(--line); padding-top: 10px;"></div>
     </div>
 
     <div class="card">
@@ -256,6 +259,101 @@
         document.execCommand("copy");
         copyStatus.textContent = currentLang === "zh" ? "已选中并复制提示词。" : "Selected and copied prompt.";
       }
+    });
+
+    // AI 生成按钮
+    const btnGenerateAI = document.getElementById("btnGenerateAI");
+    const genResult = document.getElementById("genResult");
+
+    btnGenerateAI.addEventListener("click", async () => {
+      const prompt = outputEl.value.trim();
+      if (!prompt) {
+        genResult.innerHTML = currentLang === "zh" ? "⚠️ 没有可用的提示词，请先选择模板。" : "⚠️ No available prompt, please select a template first.";
+        genResult.style.display = "block";
+        return;
+      }
+      genResult.innerHTML = currentLang === "zh" ? "⏳ 正在生成..." : "⏳ Generating...";
+      genResult.style.display = "block";
+      genResult.style.background = "var(--panel-2)";
+      genResult.style.borderColor = "var(--line)";
+      const endpoint = "https://cfimage.diynets.xyz"; // 可在前端配置替换
+      const templateId = templates[selectEl.selectedIndex]?.id || "unknown";
+      const lang = currentLang;
+      try {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, templateId, lang })
+        });
+        if (!resp.ok) {
+          const txt = await resp.text();
+          throw new Error(`HTTP ${resp.status}: ${txt.substring(0, 120)}`);
+        }
+        const data = await resp.json();
+        // 清空并渲染结果
+        genResult.innerHTML = "";
+        // 兼容多种返回结构
+        let imgEl = null;
+        if (data.imageUrl) {
+          imgEl = `<img src="${data.imageUrl}" alt="生成结果" style="max-width: 100%; border-radius: 8px; margin-top: 8px;" />`;
+        } else if (data.url) {
+          imgEl = `<img src="${data.url}" alt="生成结果" style="max-width: 100%; border-radius: 8px; margin-top: 8px;" />`;
+        } else if (data.image && data.image.startsWith("data:")) {
+          imgEl = `<img src="${data.image}" alt="生成结果" style="max-width: 100%; border-radius: 8px; margin-top: 8px;" />`;
+        } else if (data.image) {
+          // 可能是 base64 字符串（不带 data: 前缀），尝试转成 data: URL
+          const b64 = data.image;
+          imgEl = `<img src="data:image/png;base64,${b64}" alt="生成结果" style="max-width: 100%; border-radius: 8px; margin-top: 8px;" />`;
+        }
+        if (imgEl) {
+          genResult.innerHTML += imgEl;
+        }
+        // 下载按钮
+        if (data && data.imageUrl) {
+          const downloadBtn = document.createElement("button");
+          downloadBtn.textContent = currentLang === "zh" ? "下载图片" : "Download";
+          downloadBtn.style.marginTop = "8px";
+          downloadBtn.style.padding = "6px 12px";
+          downloadBtn.style.fontSize = "13px";
+          downloadBtn.addEventListener("click", () => {
+            const a = document.createElement("a");
+            a.href = data.imageUrl;
+            a.download = `alan-${templateId}-${currentLang}.png`;
+            a.click();
+          });
+          genResult.innerHTML += `<br />`;
+          genResult.appendChild(downloadBtn);
+        }
+        // 发送到审核台按钮
+        if (data && data.imageUrl) {
+          const reviewBtn = document.createElement("button");
+          reviewBtn.textContent = currentLang === "zh" ? "发送到审核台" : "Send to Review";
+          reviewBtn.style.marginTop = "8px";
+          reviewBtn.style.padding = "6px 12px";
+          reviewBtn.style.fontSize = "13px";
+          reviewBtn.style.background = "var(--accent)";
+          reviewBtn.style.color = "var(--accent-ink)";
+          reviewBtn.style.border = "none";
+          reviewBtn.style.borderRadius = "6px";
+          reviewBtn.addEventListener("click", async () => {
+            // 简易实现：将图片 URL 与元数据发送到 review.html
+            const meta = document.getElementById("templateMeta").textContent;
+            const reviewEndpoint = "./review.html";
+            // 这里可以通过 query 参数或 localStorage 传递，简单起见提示
+            alert(currentLang === "zh" ? "功能待完善：将在审核台预填图片与元数据" : "Feature coming soon: will pre-fill review with image & metadata");
+          });
+          genResult.innerHTML += `<br />`;
+          genResult.appendChild(reviewBtn);
+        }
+      } catch (err) {
+        console.error(err);
+        genResult.innerHTML = currentLang === "zh"
+          ? `❌ 生成失败：${err.message || "未知错误"}`
+          : `❌ Generation failed: ${err.message || "Unknown error"}`;
+        genResult.style.background = "#3a1a1a";
+        genResult.style.borderColor = "#f5b971";
+      }
+      genResult.style.display = "block";
     });
 
     renderSelected();
