@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>视觉质量审核工作台 | ALAN BLOG</title>
+  <style>
+    :root {
+      --bg: #0b1622;
+      --card: #132334;
+      --border: #233b54;
+      --text: #eaf2f8;
+      --muted: #8ea6be;
+      --accent: #7ce0c3;
+      --accent-dark: #0f3d33;
+      --warn: #f5b971;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+      padding: 16px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 16px; color: var(--accent); text-decoration: none; }
+    .back-btn {
+      font-size: 13px;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+    h1 { font-size: 20px; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .upload-grid { grid-template-columns: 1fr; }
+    }
+    .file-box {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .file-box label { display: block; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    input[type="file"] { width: 100%; font-size: 12px; color: var(--muted); }
+    .compare-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      overflow: hidden;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      user-select: none;
+      background: #081019;
+    }
+    .compare-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .img-before-wrap {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      overflow: hidden;
+      border-right: 2px solid var(--accent);
+    }
+    .img-before-wrap img {
+      width: 100%;
+      max-width: none;
+    }
+    .badge {
+      position: absolute;
+      top: 10px;
+      background: rgba(11, 22, 34, 0.82);
+      color: var(--text);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      z-index: 3;
+    }
+    .badge-left { left: 10px; }
+    .badge-right { right: 10px; }
+    .slider-control {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .qa-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+    .qa-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      background: rgba(11, 22, 34, 0.5);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .qa-item input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; }
+    .meta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .meta-row { grid-template-columns: 1fr; }
+    }
+    input[type="text"], select {
+      width: 100%;
+      background: #0b1622;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-weight: 700;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    pre {
+      margin-top: 12px;
+      background: #081019;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./index.html">A ALAN BLOG · 视觉质量审核</a>
+    <a class="back-btn" href="./index.html">← 返回首页</a>
+  </header>
+
+  <h1>视觉质量审核 · 左右滑块对比与人工验收</h1>
+  <p class="sub">Track A 视觉表现与 Track B 工程几何严格隔离 · 核对无误后再签发交付记录</p>
+
+  <div class="card">
+    <div class="upload-grid">
+      <div class="file-box">
+        <label>1. 原始底图（Before）</label>
+        <input type="file" id="fileBefore" accept="image/*" />
+      </div>
+      <div class="file-box">
+        <label>2. AI 生成图（After）</label>
+        <input type="file" id="fileAfter" accept="image/*" />
+      </div>
+    </div>
+
+    <div class="compare-wrap" id="compareBox">
+      <span class="badge badge-left">原始底图</span>
+      <span class="badge badge-right">AI 效果图</span>
+      <img id="imgAfter" src="./assets/studio.webp" alt="AI 效果图" />
+      <div class="img-before-wrap" id="beforeWrap">
+        <img id="imgBefore" src="./assets/facade.webp" alt="原始底图" />
+      </div>
+    </div>
+
+    <div class="slider-control">
+      <span>底图 0%</span>
+      <input type="range" id="splitRange" min="0" max="100" value="50" />
+      <span id="splitVal">50%</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px; margin-bottom:10px;">5 项人工验收卡点</h2>
+    <div class="meta-row">
+      <input type="text" id="projectInput" placeholder="项目/底图编号（如 WIN_CROWN_KF01）" />
+      <select id="verdictSelect">
+        <option value="PASS（通过，可进入视觉汇报）">判定：PASS（通过）</option>
+        <option value="REWORK（需返工，边界或比例偏差）">判定：REWORK（返工）</option>
+        <option value="FOR DISCUSSION ONLY（仅限讨论，未获工程签字）">判定：仅限讨论参考</option>
+      </select>
+    </div>
+
+    <ul class="qa-list" id="qaList">
+      <li><label class="qa-item"><input type="checkbox" checked /><span>1. 结构与轮廓锁定：柱网轴线、洞口或商品外轮廓与原底图零偏移</span></label></li>
+      <li><label class="qa-item"><input type="checkbox" checked /><span>2. 局部修改边界：仅指定材质/背景变更，非修改区无污染</span></label></li>
+      <li><label class="qa-item"><input type="checkbox" checked /><span>3. 物理光影一致：主光方向、接触阴影与材质反光逻辑自洽</span></label></li>
+      <li><label class="qa-item"><input type="checkbox" checked /><span>4. 细节可读性：包装文字、材质纹理与边缘无 AI 伪影</span></label></li>
+      <li><label class="qa-item"><input type="checkbox" checked /><span>5. 资产隔离规范：已保留来源记录，未与正式施工图纸混用</span></label></li>
+    </ul>
+
+    <button class="btn-primary" id="genBtn">生成并复制标准化验收记录单</button>
+    <pre id="outputBox">点击上方按钮生成带时间戳的验收台账记录...</pre>
+  </div>
+
+  <script>
+    const range = document.getElementById('splitRange');
+    const beforeWrap = document.getElementById('beforeWrap');
+    const splitVal = document.getElementById('splitVal');
+    const compareBox = document.getElementById('compareBox');
+    const imgBefore = document.getElementById('imgBefore');
+    const imgAfter = document.getElementById('imgAfter');
+
+    function syncBeforeWidth() {
+      imgBefore.style.width = compareBox.clientWidth + 'px';
+    }
+    window.addEventListener('resize', syncBeforeWidth);
+    syncBeforeWidth();
+
+    range.addEventListener('input', (e) => {
+      const v = e.target.value;
+      beforeWrap.style.width = v + '%';
+      splitVal.textContent = v + '%';
+    });
+
+    function bindLocalImage(inputId, imgEl) {
+      document.getElementById(inputId).addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { imgEl.src = ev.target.result; syncBeforeWidth(); };
+        reader.readAsDataURL(file);
+      });
+    }
+    bindLocalImage('fileBefore', imgBefore);
+    bindLocalImage('fileAfter', imgAfter);
+
+    document.getElementById('genBtn').addEventListener('click', () => {
+      const proj = document.getElementById('projectInput').value.trim() || '未命名视觉任务';
+      const verdict = document.getElementById('verdictSelect').value;
+      const items = [...document.querySelectorAll('#qaList .qa-item')].map(el => {
+        const checked = el.querySelector('input').checked ? '[✓]' : '[ ]';
+        return `${checked} ${el.querySelector('span').textContent}`;
+      }).join('\n');
+      const now = new Date().toLocaleString('zh-CN', { hour12: false });
+      const record = `【ALAN BLOG 视觉质量人工验收记录】\n时间：${now}\n任务编号：${proj}\n验收结论：${verdict}\n${items}`;
+      document.getElementById('outputBox').textContent = record;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(record).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
