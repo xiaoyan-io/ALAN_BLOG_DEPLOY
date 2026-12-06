@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prompt 工作台 · ALAN BLOG</title>
+  <style>
+    :root {
+      --bg: #0b1117;
+      --panel: #121b24;
+      --panel-2: #182430;
+      --text: #eef3f8;
+      --muted: #9fb0c2;
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: #38bdf8;
+      --accent-ink: #06131c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .topbar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+    .meta {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+    button.active, button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    ul.rules {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .status {
+      font-size: 13px;
+      color: #7dd3fc;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a href="./index.html">← 返回 ALAN BLOG 首页</a>
+      <a href="./review.html">前往视觉质量审核工作台 →</a>
+    </div>
+
+    <h1>Prompt 工作台</h1>
+    <p class="sub">选择专业模板（含通用视觉与 WIN_CROWN / BOSS 工程专项模板），切换中英文并一键复制提示词。</p>
+
+    <div class="card">
+      <label for="templateSelect">专业模板</label>
+      <select id="templateSelect" aria-label="专业模板"></select>
+      <div id="templateMeta" class="meta"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="btn-group" role="group" aria-label="语言切换">
+          <button type="button" id="btnZh" class="active">中文模板</button>
+          <button type="button" id="btnEn">English Template</button>
+        </div>
+        <button type="button" id="btnCopy" class="primary">复制当前提示词</button>
+      </div>
+      <textarea id="promptOutput" aria-label="生成的提示词"></textarea>
+      <div id="copyStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <strong>保留与边界约束</strong>
+      <ul id="keepRulesList" class="rules"></ul>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as promptMod from "./assets/prompts.mjs";
+
+    const templates = Array.isArray(promptMod.ALL_TEMPLATES) && promptMod.ALL_TEMPLATES.length
+      ? promptMod.ALL_TEMPLATES
+      : [
+          ...(promptMod.PROMPT_TEMPLATES || []),
+          ...(promptMod.TEMPLATES || []),
+          ...(promptMod.ENGINEERING_EXTRA_TEMPLATES || [])
+        ];
+
+    const selectEl = document.getElementById("templateSelect");
+    const metaEl = document.getElementById("templateMeta");
+    const outputEl = document.getElementById("promptOutput");
+    const rulesEl = document.getElementById("keepRulesList");
+    const btnZh = document.getElementById("btnZh");
+    const btnEn = document.getElementById("btnEn");
+    const btnCopy = document.getElementById("btnCopy");
+    const copyStatus = document.getElementById("copyStatus");
+
+    let currentLang = "zh";
+
+    function getTitle(item) {
+      return currentLang === "zh"
+        ? (item.titleZh || item.title || item.titleEn || item.id)
+        : (item.titleEn || item.title || item.titleZh || item.id);
+    }
+
+    function getPrompt(item) {
+      if (currentLang === "zh") {
+        return item.promptZh || item.zh || item.prompt || item.promptEn || "";
+      }
+      return item.promptEn || item.en || item.prompt || item.promptZh || "";
+    }
+
+    function getRules(item) {
+      const list = currentLang === "zh"
+        ? (item.keepRulesZh || item.keepRules || item.keepRulesEn || [])
+        : (item.keepRulesEn || item.keepRules || item.keepRulesZh || []);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function renderSelected() {
+      const item = templates[selectEl.selectedIndex] || templates[0];
+      if (!item) {
+        outputEl.value = "";
+        metaEl.textContent = "未检测到可用模板，请检查 assets/prompts.mjs 导出。";
+        return;
+      }
+      const cat = item.category ? `分类：${item.category} · ` : "";
+      metaEl.textContent = `${cat}ID：${item.id || "template"} · 双语标题：${item.titleZh || item.title || ""} / ${item.titleEn || ""}`;
+      outputEl.value = getPrompt(item);
+
+      rulesEl.innerHTML = "";
+      const rules = getRules(item);
+      if (rules.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = currentLang === "zh" ? "锁定原图关键结构与主体边界。" : "Lock core structure and subject boundaries from reference.";
+        rulesEl.appendChild(li);
+      } else {
+        for (const r of rules) {
+          const li = document.createElement("li");
+          li.textContent = r;
+          rulesEl.appendChild(li);
+        }
+      }
+      copyStatus.textContent = "";
+    }
+
+    templates.forEach((item, idx) => {
+      const opt = document.createElement("option");
+      opt.value = item.id || String(idx);
+      opt.textContent = item.titleZh || item.title || item.titleEn || `模板 ${idx + 1}`;
+      selectEl.appendChild(opt);
+    });
+
+    // 支持通过 URL 参数 ?template=win-crown-facade 直接选中对应模板
+    const params = new URLSearchParams(window.location.search);
+    const presetId = params.get("template");
+    if (presetId) {
+      const foundIdx = templates.findIndex(t => t.id === presetId);
+      if (foundIdx >= 0) selectEl.selectedIndex = foundIdx;
+    }
+
+    selectEl.addEventListener("change", renderSelected);
+
+    btnZh.addEventListener("click", () => {
+      currentLang = "zh";
+      btnZh.classList.add("active");
+      btnEn.classList.remove("active");
+      renderSelected();
+    });
+
+    btnEn.addEventListener("click", () => {
+      currentLang = "en";
+      btnEn.classList.add("active");
+      btnZh.classList.remove("active");
+      renderSelected();
+    });
+
+    btnCopy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(outputEl.value);
+        copyStatus.textContent = currentLang === "zh" ? "已复制到剪贴板。" : "Copied to clipboard.";
+      } catch {
+        outputEl.select();
+        document.execCommand("copy");
+        copyStatus.textContent = currentLang === "zh" ? "已选中并复制提示词。" : "Selected and copied prompt.";
+      }
+    });
+
+    renderSelected();
+  </script>
+</body>
+</html>
